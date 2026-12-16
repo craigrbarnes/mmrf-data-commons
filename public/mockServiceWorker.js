@@ -7,8 +7,8 @@
  * - Please do NOT modify this file.
  */
 
-const PACKAGE_VERSION = '2.11.5'
-const INTEGRITY_CHECKSUM = '4db4a41e972cec1b64cc569c66952d82' // pragma: allowlist secret
+const PACKAGE_VERSION = '2.13.2'
+const INTEGRITY_CHECKSUM = '4db4a41e972cec1b64cc569c66952d82'
 const IS_MOCKED_RESPONSE = Symbol('isMockedResponse')
 const activeClientIds = new Set()
 

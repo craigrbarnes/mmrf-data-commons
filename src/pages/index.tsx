@@ -139,7 +139,7 @@ const Tools = ({
   return (
     <>
       <PageTitle pageName={pageName} />
-      <ProtectedContent>
+
         <div className="flex flex-col">
           {!projectId ? (
             <>
@@ -180,7 +180,6 @@ const Tools = ({
             <div className="mt-20">No sections found in config file</div>
           )}
         </div>
-      </ProtectedContent>
     </>
   );
 };

@@ -7,6 +7,7 @@ import {
   selectCohortById,
   EmptyFilterSet,
   selectCurrentCohort,
+  FilterSet,
 } from '@gen3/core';
 import { useDeepCompareEffect } from 'use-deep-compare';
 import { SelectionScreenContext } from '@/components/analysis';
@@ -14,12 +15,11 @@ import CohortComparison from './CohortComparison';
 import AdditionalCohortSelection from './AdditionalCohortSelection';
 import { COHORT_FILTER_INDEX } from '@/core';
 
-
 const CohortComparisonApp = () => {
   const { selectionScreenOpen, setSelectionScreenOpen, app, setActiveApp } =
     useContext(SelectionScreenContext);
 
-  const allCohortsIds =useCoreSelector(selectCohortIds);
+  const allCohortsIds = useCoreSelector(selectCohortIds);
 
   const primaryCohort = useCoreSelector((state) => selectCurrentCohort(state));
 
@@ -27,36 +27,69 @@ const CohortComparisonApp = () => {
   const comparisonCohortObj: Cohort | null = useCoreSelector((state) =>
     comparisonCohort?.id ? selectCohortById(state, comparisonCohort.id) : null,
   );
-  const comparisonCohortFilter = comparisonCohortObj?.filters;
   /* Comparison Cohort Details End */
 
-  const cohorts = {
-    primary_cohort: {
-      filter: primaryCohort.filters && COHORT_FILTER_INDEX in  primaryCohort.filters ?  primaryCohort.filters[COHORT_FILTER_INDEX] : EmptyFilterSet,
-      name: primaryCohort.name ?? 'uninitialize',
-      id: primaryCohort.id ?? 'uninitialized',
-      counts: primaryCohort.counts?.[COHORT_FILTER_INDEX] ?? 0,
-    },
-    comparison_cohort: {
-      filter: comparisonCohortFilter && COHORT_FILTER_INDEX in comparisonCohortFilter
-        ? comparisonCohortFilter[COHORT_FILTER_INDEX]
-        : EmptyFilterSet,
-      name: comparisonCohort?.name ?? 'uninitialize',
-      id: comparisonCohort?.id ?? 'uninitialize',
-      counts: comparisonCohort?.counts?.[COHORT_FILTER_INDEX] ?? 0,
+  const primaryCohortFilter: FilterSet = {
+    mode: 'and',
+    root: {
+      'demographic.race': {
+        operator: 'in',
+        field: 'demographic.race',
+        operands: ['white'],
+      },
     },
   };
 
-  const prevPrimaryCohortId  = usePrevious<string|undefined>( primaryCohort?.id);
-  const prevComparisonCohortId = usePrevious<string|undefined>(comparisonCohort?.id);
+  const comparisonCohortFilter: FilterSet = {
+    mode: 'and',
+    root: {
+      'diagnoses.age_at_diagnosis': {
+        operator: 'and',
+        operands: [
+          {
+            field: 'diagnoses.age_at_diagnosis',
+            operator: '>=',
+            operand: 45,
+          },
+          {
+            field: 'diagnoses.age_at_diagnosis',
+            operator: '<',
+            operand: 70,
+          },
+        ],
+      },
+    },
+  };
+
+  const cohorts = {
+    primary_cohort: {
+      filter: comparisonCohortFilter,
+      name: 'cohort1',
+      id: 'cohort_1',
+      counts: 742,
+    },
+    comparison_cohort: {
+      filter: comparisonCohortFilter,
+      name: 'cohort2',
+      id: 'cohort_2',
+      counts: 799,
+    },
+  };
+
+  const prevPrimaryCohortId = usePrevious<string | undefined>(
+    primaryCohort?.id,
+  );
+  const prevComparisonCohortId = usePrevious<string | undefined>(
+    comparisonCohort?.id,
+  );
 
   useDeepCompareEffect(() => {
     if (
-      (prevPrimaryCohortId && !allCohortsIds.includes(prevPrimaryCohortId) ||
-        prevComparisonCohortId&&  !allCohortsIds.includes(prevComparisonCohortId))
+      (prevPrimaryCohortId && !allCohortsIds.includes(prevPrimaryCohortId)) ||
+      (prevComparisonCohortId &&
+        !allCohortsIds.includes(prevComparisonCohortId))
     ) {
-      if (setSelectionScreenOpen)
-        setSelectionScreenOpen(true);
+      if (setSelectionScreenOpen) setSelectionScreenOpen(true);
     }
   }, [
     allCohortsIds,
@@ -64,18 +97,10 @@ const CohortComparisonApp = () => {
     prevComparisonCohortId,
     setSelectionScreenOpen,
   ]);
-
-  return selectionScreenOpen ? (
-    <AdditionalCohortSelection
-      app={app}
-      setOpen={setSelectionScreenOpen}
-      setActiveApp={setActiveApp}
-      setComparisonCohort={setComparisonCohort}
-      index={COHORT_FILTER_INDEX}
-    />
-  ) : (
+  return (
     <CohortComparison cohorts={cohorts} demoMode={false} />
   );
+
 };
 
 export default CohortComparisonApp;
